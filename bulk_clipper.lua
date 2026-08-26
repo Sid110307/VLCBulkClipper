@@ -27,8 +27,13 @@ local mark_name = nil
 local vlm = nil
 local export_state = nil
 
-local sep = package.config:sub(1, 1)
-local is_windows = (sep == "\\")
+local sep = nil
+local is_windows = false
+
+local function init_platform()
+    sep = package.config:sub(1, 1)
+    is_windows = (sep == "\\")
+end
 
 local reserved_names = {
     CON = true, PRN = true, AUX = true, NUL = true,
@@ -487,6 +492,7 @@ function export_all()
 end
 
 function activate()
+    init_platform()
     dlg = vlc.dialog("Bulk Clipper")
 
     dlg:add_label("1. Play a video and mark a range:", 1, 1, 4, 1)
