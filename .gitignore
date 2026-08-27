@@ -3,3 +3,6 @@
 .vscode/
 .vs/
 .idea/
+
+companion/**/bin/
+companion/**/obj/

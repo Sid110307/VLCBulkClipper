@@ -1,0 +1,140 @@
+<Window x:Class="VlcBulkClipper.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:VlcBulkClipper"
+        xmlns:models="clr-namespace:VlcBulkClipper.Models"
+        Title="Bulk Clipper — VLC Companion" Height="720" Width="780" MinHeight="560" MinWidth="700"
+        Background="{StaticResource BgBrush}">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>   <!-- header -->
+            <RowDefinition Height="Auto"/>   <!-- now playing -->
+            <RowDefinition Height="Auto"/>   <!-- mark/preview toolbar -->
+            <RowDefinition Height="60"/>     <!-- timeline -->
+            <RowDefinition Height="*"/>      <!-- clip list -->
+            <RowDefinition Height="Auto"/>   <!-- queue actions -->
+            <RowDefinition Height="Auto"/>   <!-- output settings -->
+            <RowDefinition Height="Auto"/>   <!-- advanced -->
+            <RowDefinition Height="Auto"/>   <!-- export actions -->
+            <RowDefinition Height="Auto"/>   <!-- status -->
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+            <TextBlock Text="Bulk Clipper" FontSize="20" FontWeight="Bold"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding NowPlayingText}" VerticalAlignment="Center"/>
+            <Button Grid.Column="1" Content="Open Video" Style="{StaticResource PrimaryButton}"
+                    Click="OpenVideo_Click"/>
+        </Grid>
+
+        <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,8">
+            <Button Content="Mark IN" Style="{StaticResource AppButton}" Margin="0,0,4,0"
+                    ToolTip="Ctrl+Alt+I" Click="MarkIn_Click"/>
+            <Button Content="Mark OUT + Add" Style="{StaticResource AppButton}" Margin="4,0,4,0"
+                    ToolTip="Ctrl+Alt+O" Click="MarkOutAndAdd_Click"/>
+            <Button Content="Preview Clip" Style="{StaticResource AppButton}" Margin="4,0,4,0"
+                    ToolTip="Ctrl+Alt+P" Click="PreviewSelected_Click"/>
+            <Button Content="Delete Selected" Style="{StaticResource AppButton}" Margin="4,0,0,0"
+                    Click="DeleteSelected_Click"/>
+        </UniformGrid>
+
+        <Border Grid.Row="3" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush2}"
+                BorderThickness="1" CornerRadius="4" Margin="0,0,0,8">
+            <local:TimelineControl x:Name="Timeline" Margin="6"
+                                    Duration="{Binding DurationSeconds}"
+                                    Playhead="{Binding PlayheadSeconds}"
+                                    MarkIn="{Binding MarkInSeconds}"/>
+        </Border>
+
+        <ListView Grid.Row="4" x:Name="ClipList" ItemsSource="{Binding Clips}"
+                  SelectionMode="Extended" Margin="0,0,0,8">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="" Width="28">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type models:Clip}">
+                                <TextBlock Text="{Binding StateIcon}"/>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                    <GridViewColumn Header="Name" Width="160" DisplayMemberBinding="{Binding Name}"/>
+                    <GridViewColumn Header="In" Width="80" DisplayMemberBinding="{Binding StartText}"/>
+                    <GridViewColumn Header="Out" Width="80" DisplayMemberBinding="{Binding EndText}"/>
+                    <GridViewColumn Header="Duration" Width="80" DisplayMemberBinding="{Binding DurationText}"/>
+                    <GridViewColumn Header="State" Width="80" DisplayMemberBinding="{Binding State}"/>
+                    <GridViewColumn Header="Progress" Width="110">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type models:Clip}">
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress, Mode=OneWay}"
+                                             Width="100" Height="14"/>
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button Content="Clear Queue" Style="{StaticResource AppButton}" Click="ClearQueue_Click"/>
+        </StackPanel>
+
+        <Grid Grid.Row="6" Margin="0,0,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Label Grid.Row="0" Grid.Column="0" Content="Output folder:"/>
+            <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding OutputFolder, UpdateSourceTrigger=PropertyChanged}"
+                      VerticalContentAlignment="Center" Margin="4,0"/>
+            <Button Grid.Row="0" Grid.Column="2" Content="Browse..." Style="{StaticResource AppButton}"
+                    Click="BrowseFolder_Click"/>
+            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,6,0,0">
+                <CheckBox Content="Accurate mode (slower)"
+                          IsChecked="{Binding AccurateMode}" Margin="0,0,16,0"/>
+                <CheckBox Content="Overwrite existing files" IsChecked="{Binding OverwriteExisting}"/>
+            </StackPanel>
+        </Grid>
+
+        <Expander Grid.Row="7" Header="Advanced options" Margin="0,0,0,8" IsExpanded="False">
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="120"/>
+                </Grid.ColumnDefinitions>
+                <Label Grid.Column="0" Content="Max concurrent exports:"/>
+                <TextBox Grid.Column="1" Text="{Binding ConcurrencyText}" Margin="4,0,12,0"/>
+                <Label Grid.Column="2" Content="Video bitrate (kbps):"/>
+                <TextBox Grid.Column="3" Text="{Binding VideoBitrateText}" Margin="4,0,12,0"/>
+                <Label Grid.Column="4" Content="Audio bitrate (kbps):"/>
+                <TextBox Grid.Column="5" Text="{Binding AudioBitrateText}" Margin="4,0,0,0"/>
+            </Grid>
+        </Expander>
+
+        <StackPanel Grid.Row="8" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button Content="Export All" Style="{StaticResource PrimaryButton}" Click="ExportAll_Click"
+                    IsEnabled="{Binding IsExporting, Converter={x:Static local:InverseBoolConverter.Instance}}"
+                    MinWidth="100" Margin="0,0,8,0"/>
+            <Button Content="Cancel Export" Style="{StaticResource AppButton}" Click="CancelExport_Click"
+                    IsEnabled="{Binding IsExporting}" Margin="0,0,8,0"/>
+            <Button Content="Open Output Folder" Style="{StaticResource AppButton}" Click="OpenOutputFolder_Click"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="9" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}"
+                   FontWeight="SemiBold" TextWrapping="Wrap"/>
+    </Grid>
+</Window>

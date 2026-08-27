@@ -1,0 +1,76 @@
+name: Release
+
+# Two ways to cut a release:
+#   1. Push a tag like "v0.1.0" - the version comes from the tag.
+#   2. Run this workflow manually from the Actions tab with a version input
+#      (e.g. "0.2.0") - it creates the matching "vX.Y.Z" tag for you.
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 0.2.0"
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          else
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Publish self-contained win-x64 build
+        shell: bash
+        run: |
+          dotnet publish companion/VlcBulkClipper/VlcBulkClipper.csproj \
+            -c Release -r win-x64 --self-contained true \
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:Version="${{ steps.version.outputs.version }}" \
+            -p:AssemblyVersion="${{ steps.version.outputs.version }}.0" \
+            -p:FileVersion="${{ steps.version.outputs.version }}.0" \
+            -o publish
+
+      # Bundle ffmpeg right next to the exe so there's nothing extra to install -
+      # download and run works with zero setup.
+      - name: Bundle ffmpeg
+        shell: bash
+        run: |
+          curl -L -o ffmpeg.zip "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
+          7z x ffmpeg.zip -offmpeg-extract > /dev/null
+          FF_EXE=$(find ffmpeg-extract -name ffmpeg.exe | head -1)
+          cp "$FF_EXE" publish/ffmpeg.exe
+
+      - name: Zip the build
+        shell: bash
+        run: |
+          cd publish
+          7z a -tzip "../VlcBulkClipper-${{ steps.version.outputs.version }}-win-x64.zip" .
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: VlcBulkClipper ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          files: VlcBulkClipper-${{ steps.version.outputs.version }}-win-x64.zip
